@@ -787,4 +787,63 @@
     <string name="editor_code_duplicate_line">Дублировать строку</string>
     <string name="editor_code_copy_path">Копировать путь файла</string>
     <string name="editor_code_path_copied">Путь к файлу скопирован</string>
+
+    <!-- Onboarding & Quick Start -->
+    <string name="onboarding_hero_cd">Иллюстрация PocketPilot</string>
+    <string name="onboarding_skip">Пропустить</string>
+    <string name="onboarding_next">Далее</string>
+    <string name="onboarding_add_first_server">Добавить первый сервер</string>
+    <string name="onboarding_open_servers">Перейти к серверам</string>
+    <string name="onboarding_quick_start_menu">Быстрый старт и гайд</string>
+    <string name="onboarding_quick_start_short">Гайд</string>
+
+    <string name="onboarding_page1_title">Твой VPS и AI-агент в кармане</string>
+    <string name="onboarding_page1_subtitle">Управляй кодом на сервере прямо со смартфона: чат с OpenCode, Git, SFTP-редактор, терминал и проброс портов в одном приложении.</string>
+    <string name="onboarding_pill_ai">Чат OpenCode</string>
+    <string name="onboarding_pill_git">Git-панель</string>
+    <string name="onboarding_pill_editor">Редактор кода</string>
+    <string name="onboarding_pill_terminal">SSH-терминал</string>
+    <string name="onboarding_pill_ports">Проброс портов</string>
+
+    <string name="onboarding_page2_title">Запуск за 3 простых шага</string>
+    <string name="onboarding_page2_subtitle">Никаких сторонних облаков и сложных конфигов — всё работает напрямую с твоим Linux VPS.</string>
+    <string name="onboarding_step1_title">Добавь свой SSH-сервер</string>
+    <string name="onboarding_step1_desc">Вставь готовую команду «ssh user@host -p 22» из буфера или введи данные вручную. Поддерживаются ключи Ed25519/RSA и пароли.</string>
+    <string name="onboarding_step2_title">Установи OpenCode в 1 клик</string>
+    <string name="onboarding_step2_desc">Если OpenCode ещё не стоит на VPS, приложение само поставит его, настроит systemd-службу и откроет безопасный SSH-туннель.</string>
+    <string name="onboarding_step3_title">Кодь, коммить и проверяй превью</string>
+    <string name="onboarding_step3_desc">Давай задачи AI-агенту голосом или скриншотом, просматривай diff, делай git commit/push и открывай локальный порт сервера в браузере телефона.</string>
+
+    <string name="onboarding_page3_title">Приватность и безопасность</string>
+    <string name="onboarding_page3_subtitle">Твои ключи, код и промпты никогда не покидают твой телефон и твой сервер.</string>
+    <string name="onboarding_sec1_title">Секреты в Android Keystore</string>
+    <string name="onboarding_sec1_desc">Пароли и приватные SSH-ключи шифруются аппаратным ключом устройства и никогда не попадают в облачные бэкапы.</string>
+    <string name="onboarding_sec2_title">Проверка Host Key сервера</string>
+    <string name="onboarding_sec2_desc">Приложение запоминает отпечаток SSH-сервера и предупреждает при его изменении, защищая от MITM-атак.</string>
+    <string name="onboarding_sec3_title">Биометрия и шифрованный бэкап</string>
+    <string name="onboarding_sec3_desc">Можно включить блокировку по отпечатку/PIN и переносить профили серверов в зашифрованном файле .ppbackup.</string>
+    <string name="onboarding_sec4_title">Ноль телеметрии и рекламы</string>
+    <string name="onboarding_sec4_desc">Открытый исходный код (MIT). OpenCode слушает только 127.0.0.1 — порт наружу открывать не нужно.</string>
+
+    <!-- Quick SSH Command Paste -->
+    <string name="editor_quick_ssh_title">Быстрая вставка SSH-команды</string>
+    <string name="editor_quick_ssh_from_clipboard">Из буфера</string>
+    <string name="editor_quick_ssh_apply">Заполнить</string>
+    <string name="editor_quick_ssh_applied">Поля сервера заполнены из SSH-команды</string>
+    <string name="editor_quick_ssh_invalid">Не удалось распознать хост. Пример: ssh root@203.0.113.10 -p 22</string>
+    <string name="editor_quick_ssh_clipboard_empty">Буфер обмена пуст</string>
+
+    <!-- Settings: About, Sharing & Community -->
+    <string name="settings_section_about">О приложении и сообществе</string>
+    <string name="settings_about_tagline">Открытый Android-клиент для OpenCode, SSH, SFTP и Git (лицензия MIT)</string>
+    <string name="settings_about_share_button">Поделиться PocketPilot</string>
+    <string name="settings_about_share_chooser">Поделиться PocketPilot</string>
+    <string name="settings_about_share_text">PocketPilot — Android-приложение для управления VPS и AI-агентом OpenCode прямо с телефона: SSH-терминал, Git, SFTP-редактор кода и проброс портов.\n\nСкачать последнюю версию: %1$s</string>
+    <string name="settings_about_quick_start">Быстрый старт и руководство</string>
+    <string name="settings_about_github">Исходный код на GitHub</string>
+    <string name="settings_about_report_issue">Сообщить о баге или предложить идею</string>
+    <string name="settings_about_support_boosty">Поддержать разработку (Boosty)</string>
+    <string name="settings_about_copy_diagnostics">Скопировать диагностику для баг-репорта</string>
+    <string name="settings_about_diagnostics_copied">Диагностика скопирована (без паролей и адресов серверов)</string>
+    <string name="settings_about_open_link_error">Не удалось открыть ссылку в браузере</string>
 </resources>

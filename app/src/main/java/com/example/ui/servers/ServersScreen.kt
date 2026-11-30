@@ -5,10 +5,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -26,6 +29,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Dns
@@ -73,9 +77,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -104,6 +112,7 @@ fun ServersScreen(
     onAddServer: () -> Unit,
     onEditServer: (Long) -> Unit,
     onOpenWorkspace: () -> Unit,
+    onOpenQuickStart: () -> Unit = {},
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -115,6 +124,7 @@ fun ServersScreen(
     var pendingImportContent by remember { mutableStateOf<String?>(null) }
     var isBackupBusy by remember { mutableStateOf(false) }
     var backupError by remember { mutableStateOf<String?>(null) }
+    var pendingAutoOpenProfileId by remember { mutableStateOf<Long?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
 
     val exportSuccessMsg = stringResource(R.string.backup_export_success)
@@ -152,9 +162,21 @@ fun ServersScreen(
     }
 
     LaunchedEffect(uiState.connectionState) {
-        val err = uiState.connectionState as? SshConnectionState.Error
-        if (err != null) {
-            snackbarHostState.showSnackbar(err.message)
+        when (val state = uiState.connectionState) {
+            is SshConnectionState.Connected -> {
+                if (pendingAutoOpenProfileId == state.profile.id) {
+                    pendingAutoOpenProfileId = null
+                    onOpenWorkspace()
+                }
+            }
+            is SshConnectionState.Error -> {
+                pendingAutoOpenProfileId = null
+                snackbarHostState.showSnackbar(state.message)
+            }
+            SshConnectionState.Disconnected -> {
+                pendingAutoOpenProfileId = null
+            }
+            else -> Unit
         }
     }
 
@@ -235,6 +257,20 @@ fun ServersScreen(
                                 },
                                 modifier = Modifier.testTag("servers_import_profiles_menu_item"),
                             )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.onboarding_quick_start_menu)) },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
+                                        contentDescription = null,
+                                    )
+                                },
+                                onClick = {
+                                    showOverflowMenu = false
+                                    onOpenQuickStart()
+                                },
+                                modifier = Modifier.testTag("servers_quick_start_menu_item"),
+                            )
                         }
                     }
                 },
@@ -285,7 +321,11 @@ fun ServersScreen(
 
                 if (uiState.profiles.isEmpty()) {
                     item(key = "empty_state") {
-                        EmptyServersCard(onAddServer = onAddServer)
+                        EmptyServersCard(
+                            onAddServer = onAddServer,
+                            onImportBackup = { importDocumentLauncher.launch(arrayOf("*/*")) },
+                            onOpenQuickStart = onOpenQuickStart,
+                        )
                     }
                 } else {
                     items(
@@ -296,6 +336,7 @@ fun ServersScreen(
                             profile = profile,
                             connectionState = uiState.connectionState,
                             onConnect = {
+                                pendingAutoOpenProfileId = profile.id
                                 viewModel.connect(profile.id)
                             },
                             onDisconnect = viewModel::disconnect,
@@ -805,9 +846,12 @@ private fun MetadataTag(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun EmptyServersCard(
     onAddServer: () -> Unit,
+    onImportBackup: () -> Unit,
+    onOpenQuickStart: () -> Unit,
 ) {
     Surface(
         shape = RoundedCornerShape(22.dp),
@@ -815,52 +859,137 @@ private fun EmptyServersCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 24.dp),
+            .padding(top = 12.dp),
     ) {
         Column(
-            modifier = Modifier.padding(28.dp),
+            modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(64.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-                                MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f),
+                    .fillMaxWidth()
+                    .height(176.dp)
+                    .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)),
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.img_onboarding_hero),
+                    contentDescription = stringResource(R.string.onboarding_hero_cd),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    Color(0xDD0A0F18),
+                                ),
                             ),
                         ),
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Terminal,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(32.dp),
+                )
+                Text(
+                    text = "PocketPilot",
+                    style = MaterialTheme.typography.titleMedium.copy(fontFamily = MonoFontFamily),
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
                 )
             }
 
-            Text(
-                text = stringResource(R.string.servers_empty_title),
-                style = MaterialTheme.typography.titleLarge,
-            )
-            Text(
-                text = stringResource(R.string.servers_empty_description),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Button(
-                onClick = onAddServer,
-                modifier = Modifier.testTag("empty_add_server_button"),
+            Column(
+                modifier = Modifier.padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Icon(Icons.Rounded.Add, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(text = stringResource(R.string.servers_add_button))
+                Text(
+                    text = stringResource(R.string.servers_empty_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = stringResource(R.string.servers_empty_description),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    listOf(
+                        R.string.onboarding_pill_ai,
+                        R.string.onboarding_pill_git,
+                        R.string.onboarding_pill_terminal,
+                        R.string.onboarding_pill_ports,
+                    ).forEach { labelRes ->
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                        ) {
+                            Text(
+                                text = stringResource(labelRes),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(2.dp))
+                Button(
+                    onClick = onAddServer,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("empty_add_server_button"),
+                ) {
+                    Icon(Icons.Rounded.Add, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(text = stringResource(R.string.servers_add_button))
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(
+                        onClick = onImportBackup,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("empty_import_backup_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.FileDownload,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.backup_import_button),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    TextButton(
+                        onClick = onOpenQuickStart,
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("empty_quick_start_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.onboarding_quick_start_short),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
         }
     }

@@ -49,6 +49,7 @@ class AppPreferencesRepository(context: Context) {
             lastUpdateCheckEpochMs = prefs[KEY_LAST_UPDATE_CHECK_MS] ?: 0L,
             activeWorkspaceByProfile = parseWorkspaceHistory(prefs[KEY_WORKSPACE_HISTORY_JSON]).first,
             recentWorkspacesByProfile = parseWorkspaceHistory(prefs[KEY_WORKSPACE_HISTORY_JSON]).second,
+            onboardingCompleted = prefs[KEY_ONBOARDING_COMPLETED] ?: false,
         )
     }
 
@@ -133,6 +134,10 @@ class AppPreferencesRepository(context: Context) {
         dataStore.edit { it[KEY_LAST_UPDATE_CHECK_MS] = epochMs.coerceAtLeast(0L) }
     }
 
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        dataStore.edit { it[KEY_ONBOARDING_COMPLETED] = completed }
+    }
+
     suspend fun setActiveWorkspace(profileId: Long, path: String) {
         val cleanPath = path.trim().ifEmpty { return }
         dataStore.edit { prefs ->
@@ -214,5 +219,6 @@ class AppPreferencesRepository(context: Context) {
         private val KEY_AUTO_CHECK_UPDATES = booleanPreferencesKey("auto_check_updates")
         private val KEY_LAST_UPDATE_CHECK_MS = longPreferencesKey("last_update_check_ms")
         private val KEY_WORKSPACE_HISTORY_JSON = stringPreferencesKey("workspace_history_json")
+        private val KEY_ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
     }
 }

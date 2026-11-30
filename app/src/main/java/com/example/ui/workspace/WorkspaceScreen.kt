@@ -129,6 +129,7 @@ fun WorkspaceScreen(
     onOpenServers: () -> Unit,
     onOpenCodeEditor: (remotePath: String, line: Int?) -> Unit,
     onOpenUsage: () -> Unit = {},
+    onOpenQuickStart: () -> Unit = {},
     onDisconnect: () -> Unit,
     onReconnect: () -> Unit,
 ) {
@@ -394,6 +395,7 @@ fun WorkspaceScreen(
                                     selectedTab = WorkspaceTab.CHAT
                                 },
                                 onOpenUsage = onOpenUsage,
+                                onOpenQuickStart = onOpenQuickStart,
                             )
                         }
                     }

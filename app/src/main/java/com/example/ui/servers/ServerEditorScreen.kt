@@ -36,12 +36,14 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.ContentPaste
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.NetworkCheck
 import androidx.compose.material.icons.rounded.Password
 import androidx.compose.material.icons.rounded.Save
+import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.WarningAmber
@@ -112,6 +114,7 @@ fun ServerEditorScreen(
     var showPassphrase by remember { mutableStateOf(false) }
     var showManualKeyInput by remember { mutableStateOf(false) }
     var showGenerateDialog by remember { mutableStateOf(false) }
+    var quickSshInput by remember { mutableStateOf("") }
 
     LaunchedEffect(form.savedSuccessfully) {
         if (form.savedSuccessfully) {
@@ -210,6 +213,109 @@ fun ServerEditorScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onErrorContainer,
                             )
+                        }
+                    }
+                }
+
+                if (!form.isEditing) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Terminal,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = stringResource(R.string.editor_quick_ssh_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(
+                                    onClick = {
+                                        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                        val clipText = clipboard?.primaryClip
+                                            ?.takeIf { it.itemCount > 0 }
+                                            ?.getItemAt(0)
+                                            ?.coerceToText(context)
+                                            ?.toString()
+                                            .orEmpty()
+                                        if (clipText.isBlank()) {
+                                            scope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    context.getString(R.string.editor_quick_ssh_clipboard_empty),
+                                                )
+                                            }
+                                        } else {
+                                            quickSshInput = clipText.trim()
+                                            val ok = viewModel.applySshCommand(clipText)
+                                            scope.launch {
+                                                snackbarHostState.showSnackbar(
+                                                    context.getString(
+                                                        if (ok) R.string.editor_quick_ssh_applied
+                                                        else R.string.editor_quick_ssh_invalid,
+                                                    ),
+                                                )
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("editor_quick_ssh_paste_clipboard"),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ContentPaste,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text(stringResource(R.string.editor_quick_ssh_from_clipboard))
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                OutlinedTextField(
+                                    value = quickSshInput,
+                                    onValueChange = { quickSshInput = it },
+                                    placeholder = { Text("ssh root@203.0.113.10 -p 22") },
+                                    singleLine = true,
+                                    textStyle = MaterialTheme.typography.bodySmall.copy(fontFamily = MonoFontFamily),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("editor_quick_ssh_input"),
+                                )
+                                FilledTonalButton(
+                                    onClick = {
+                                        val ok = viewModel.applySshCommand(quickSshInput)
+                                        scope.launch {
+                                            snackbarHostState.showSnackbar(
+                                                context.getString(
+                                                    if (ok) R.string.editor_quick_ssh_applied
+                                                    else R.string.editor_quick_ssh_invalid,
+                                                ),
+                                            )
+                                        }
+                                    },
+                                    enabled = quickSshInput.isNotBlank(),
+                                    modifier = Modifier.testTag("editor_quick_ssh_apply_button"),
+                                ) {
+                                    Text(stringResource(R.string.editor_quick_ssh_apply))
+                                }
+                            }
                         }
                     }
                 }

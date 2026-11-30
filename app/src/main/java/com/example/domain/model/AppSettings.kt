@@ -26,4 +26,5 @@ data class AppSettings(
     val lastUpdateCheckEpochMs: Long = 0L,
     val activeWorkspaceByProfile: Map<Long, String> = emptyMap(),
     val recentWorkspacesByProfile: Map<Long, List<String>> = emptyMap(),
+    val onboardingCompleted: Boolean = false,
 )

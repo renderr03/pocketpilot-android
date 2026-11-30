@@ -4,9 +4,11 @@ import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -31,10 +33,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Analytics
 import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ContentCopy
@@ -42,17 +46,20 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FileUpload
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NewReleases
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PrivacyTip
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.ScreenshotMonitor
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.SmartToy
 import androidx.compose.material.icons.rounded.StopCircle
@@ -97,6 +104,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.BuildConfig
 import com.example.R
+import com.example.data.update.AppUpdateManager
 import com.example.domain.model.SystemdServiceState
 import com.example.domain.model.TerminalSnippet
 import com.example.domain.model.ThemeMode
@@ -122,6 +130,7 @@ fun SettingsScreen(
     onOpenConnectModel: () -> Unit = {},
     onRepairService: () -> Unit = {},
     onOpenUsage: () -> Unit = {},
+    onOpenQuickStart: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -1217,6 +1226,140 @@ fun SettingsScreen(
                 }
             }
 
+            item(key = "about_community_card") {
+                val repoUrl = "https://github.com/${AppUpdateManager.REPO_OWNER}/${AppUpdateManager.REPO_NAME}"
+                val issuesUrl = "$repoUrl/issues/new"
+                val boostyUrl = "https://boosty.to/renderr03/donate"
+                val shareText = stringResource(
+                    R.string.settings_about_share_text,
+                    AppUpdateManager.RELEASES_PAGE_URL,
+                )
+                val shareChooserTitle = stringResource(R.string.settings_about_share_chooser)
+                val openLinkErr = stringResource(R.string.settings_about_open_link_error)
+                val diagCopiedMsg = stringResource(R.string.settings_about_diagnostics_copied)
+
+                fun openExternalUrl(url: String) {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    runCatching { context.startActivity(intent) }
+                        .onFailure {
+                            Toast.makeText(context, openLinkErr, Toast.LENGTH_SHORT).show()
+                        }
+                }
+
+                SettingsCard(title = stringResource(R.string.settings_section_about)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            modifier = Modifier.size(44.dp),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Terminal,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(24.dp),
+                                )
+                            }
+                        }
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = "${stringResource(R.string.app_name)} v${BuildConfig.VERSION_NAME} (#${BuildConfig.VERSION_CODE})",
+                                style = MaterialTheme.typography.titleSmall,
+                            )
+                            Text(
+                                text = stringResource(R.string.settings_about_tagline),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+
+                    FilledTonalButton(
+                        onClick = {
+                            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, "PocketPilot — Android OpenCode & SSH")
+                                putExtra(Intent.EXTRA_TEXT, shareText)
+                            }
+                            runCatching {
+                                context.startActivity(Intent.createChooser(sendIntent, shareChooserTitle))
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_share_app_button"),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Share,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(text = stringResource(R.string.settings_about_share_button))
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+                    AboutLinkRow(
+                        icon = Icons.AutoMirrored.Rounded.HelpOutline,
+                        title = stringResource(R.string.settings_about_quick_start),
+                        onClick = onOpenQuickStart,
+                        testTag = "settings_quick_start_row",
+                    )
+                    AboutLinkRow(
+                        icon = Icons.Rounded.Code,
+                        title = stringResource(R.string.settings_about_github),
+                        trailingIcon = Icons.Rounded.OpenInNew,
+                        onClick = { openExternalUrl(repoUrl) },
+                        testTag = "settings_github_row",
+                    )
+                    AboutLinkRow(
+                        icon = Icons.Rounded.BugReport,
+                        title = stringResource(R.string.settings_about_report_issue),
+                        trailingIcon = Icons.Rounded.OpenInNew,
+                        onClick = { openExternalUrl(issuesUrl) },
+                        testTag = "settings_report_issue_row",
+                    )
+                    AboutLinkRow(
+                        icon = Icons.Rounded.FavoriteBorder,
+                        title = stringResource(R.string.settings_about_support_boosty),
+                        trailingIcon = Icons.Rounded.OpenInNew,
+                        onClick = { openExternalUrl(boostyUrl) },
+                        testTag = "settings_boosty_row",
+                    )
+                    AboutLinkRow(
+                        icon = Icons.Rounded.ContentCopy,
+                        title = stringResource(R.string.settings_about_copy_diagnostics),
+                        onClick = {
+                            val diag = buildString {
+                                appendLine("PocketPilot Diagnostics")
+                                appendLine("App: ${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})")
+                                appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+                                appendLine("Device: ${Build.MANUFACTURER} ${Build.MODEL}")
+                                appendLine("ABI: ${Build.SUPPORTED_ABIS.firstOrNull().orEmpty()}")
+                                appendLine("SSH connected: ${uiState.isSshConnected}")
+                                appendLine("OpenCode service: ${uiState.serverAdmin.serviceState.name}")
+                                uiState.serverAdmin.opencodeVersion?.let { appendLine("OpenCode CLI: $it") }
+                            }
+                            val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            clipboard?.setPrimaryClip(ClipData.newPlainText("PocketPilot Diagnostics", diag))
+                            Toast.makeText(context, diagCopiedMsg, Toast.LENGTH_SHORT).show()
+                        },
+                        testTag = "settings_copy_diagnostics_row",
+                    )
+                }
+            }
+
             item(key = "privacy_footer") {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
@@ -1457,6 +1600,44 @@ private fun ServerLogsDialog(
             }
         },
     )
+}
+
+@Composable
+private fun AboutLinkRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    trailingIcon: androidx.compose.ui.graphics.vector.ImageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+    onClick: () -> Unit,
+    testTag: String,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onClick)
+            .padding(vertical = 10.dp)
+            .testTag(testTag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(20.dp),
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(
+            imageVector = trailingIcon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+    }
 }
 
 @Composable

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.data.repository.ServerProfileRepository
+import com.example.data.ssh.SshCommandParser
 import com.example.data.ssh.SshConnectionManager
 import com.example.data.ssh.SshKeyGenerator
 import com.example.domain.model.AuthType
@@ -154,6 +155,20 @@ class ServerEditorViewModel(
         }
     }
 
+    fun applySshCommand(rawCommand: String): Boolean {
+        val parsed = SshCommandParser.parse(rawCommand) ?: return false
+        updateForm {
+            copy(
+                host = parsed.host,
+                username = parsed.username ?: username,
+                sshPortText = parsed.port?.toString() ?: sshPortText,
+                name = if (name.isBlank()) parsed.suggestedName else name,
+                validationErrorRes = null,
+            )
+        }
+        return true
+    }
+
     fun generateKey(algorithm: SshKeyAlgorithm) {
         if (formState.value.isGeneratingKey) return
         viewModelScope.launch {
@@ -161,8 +176,8 @@ class ServerEditorViewModel(
             runCatching {
                 val comment = formState.value.username.trim()
                     .takeIf { it.isNotEmpty() }
-                    ?.let { "$it@opencode-android" }
-                    ?: "opencode-android"
+                    ?.let { "$it@pocketpilot-android" }
+                    ?: "pocketpilot-android"
                 keyGenerator.generate(algorithm, comment)
             }.onSuccess { generated ->
                 formState.update {

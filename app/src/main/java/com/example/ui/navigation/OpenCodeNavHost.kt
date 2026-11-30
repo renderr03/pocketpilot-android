@@ -2,7 +2,13 @@ package com.example.ui.navigation
 
 import android.net.Uri
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -18,6 +24,7 @@ import com.example.ui.editor.CodeEditorScreen
 import com.example.ui.editor.CodeEditorViewModel
 import com.example.ui.files.FileManagerViewModel
 import com.example.ui.git.GitViewModel
+import com.example.ui.onboarding.OnboardingScreen
 import com.example.ui.ports.PortForwardViewModel
 import com.example.ui.servers.ServerEditorScreen
 import com.example.ui.servers.ServerEditorViewModel
@@ -28,13 +35,18 @@ import com.example.ui.terminal.TerminalViewModel
 import com.example.ui.usage.UsageScreen
 import com.example.ui.usage.UsageViewModel
 import com.example.ui.workspace.WorkspaceScreen
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 
 object OpenCodeRoutes {
+    const val ONBOARDING = "onboarding?guide={guide}"
     const val SERVERS = "servers"
     const val WORKSPACE = "workspace"
     const val USAGE = "usage"
     const val SERVER_EDITOR = "server_editor/{profileId}"
     const val CODE_EDITOR = "code_editor?path={path}&line={line}"
+
+    fun onboarding(isGuideMode: Boolean = false): String = "onboarding?guide=$isGuideMode"
 
     fun serverEditor(profileId: Long = -1L): String = "server_editor/$profileId"
 
@@ -110,10 +122,73 @@ fun OpenCodeNavHost(
         ),
     )
 
+    val scope = rememberCoroutineScope()
+    var onboardingAutoChecked by rememberSaveable { mutableStateOf(false) }
+    val onboardingEligibilityFlow = remember(container) {
+        combine(
+            container.preferencesRepository.settings,
+            container.serverProfileRepository.profiles,
+        ) { settings, profiles ->
+            settings.onboardingCompleted to profiles.isEmpty()
+        }
+    }
+    val onboardingEligibility by onboardingEligibilityFlow.collectAsStateWithLifecycle(initialValue = null)
+
+    LaunchedEffect(onboardingEligibility, onboardingAutoChecked) {
+        val state = onboardingEligibility ?: return@LaunchedEffect
+        if (onboardingAutoChecked) return@LaunchedEffect
+        onboardingAutoChecked = true
+        val (completed, isEmpty) = state
+        if (!completed) {
+            if (isEmpty) {
+                navController.navigate(OpenCodeRoutes.onboarding(isGuideMode = false)) {
+                    launchSingleTop = true
+                }
+            } else {
+                // Existing user upgrading from an earlier build — don't interrupt with onboarding
+                container.preferencesRepository.setOnboardingCompleted(true)
+            }
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = OpenCodeRoutes.SERVERS,
     ) {
+        composable(
+            route = OpenCodeRoutes.ONBOARDING,
+            arguments = listOf(
+                navArgument("guide") {
+                    type = NavType.BoolType
+                    defaultValue = false
+                },
+            ),
+        ) { backStackEntry ->
+            val isGuideMode = backStackEntry.arguments?.getBoolean("guide") ?: false
+            OnboardingScreen(
+                isGuideMode = isGuideMode,
+                onAddFirstServer = {
+                    if (!isGuideMode) {
+                        scope.launch {
+                            container.preferencesRepository.setOnboardingCompleted(true)
+                        }
+                    }
+                    navController.popBackStack()
+                    navController.navigate(OpenCodeRoutes.serverEditor(-1L)) {
+                        launchSingleTop = true
+                    }
+                },
+                onSkip = {
+                    if (!isGuideMode) {
+                        scope.launch {
+                            container.preferencesRepository.setOnboardingCompleted(true)
+                        }
+                    }
+                    navController.popBackStack()
+                },
+            )
+        }
+
         composable(route = OpenCodeRoutes.SERVERS) {
             val serversViewModel: ServersViewModel = viewModel(
                 factory = ServersViewModel.Factory(
@@ -132,6 +207,11 @@ fun OpenCodeNavHost(
                 },
                 onOpenWorkspace = {
                     navController.navigate(OpenCodeRoutes.WORKSPACE) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenQuickStart = {
+                    navController.navigate(OpenCodeRoutes.onboarding(isGuideMode = true)) {
                         launchSingleTop = true
                     }
                 },
@@ -185,6 +265,11 @@ fun OpenCodeNavHost(
                 },
                 onOpenUsage = {
                     navController.navigate(OpenCodeRoutes.USAGE) {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenQuickStart = {
+                    navController.navigate(OpenCodeRoutes.onboarding(isGuideMode = true)) {
                         launchSingleTop = true
                     }
                 },
